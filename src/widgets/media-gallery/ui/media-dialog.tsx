@@ -4,17 +4,19 @@ import {
   Button,
   Checkbox,
   Dialog,
-  DialogActions,
   DialogContent,
   DialogTitle,
   FormControlLabel,
+  IconButton,
   LinearProgress,
+  SvgIcon,
   Typography,
 } from '@mui/material'
 import { useEffect, useRef, useState } from 'react'
 import type { Product } from '../../../entities/product'
 import { createPhotoZip, saveZip } from '../../../features/download-photos'
 import { createVideo, saveMp4 } from '../../../features/download-video'
+import styles from './media-dialog.module.css'
 import { PhotoTile } from './photo-tile'
 import { VideoTile } from './video-tile'
 
@@ -101,56 +103,72 @@ export function MediaDialog({ product, open, onClose }: Props) {
 
   return (
     <Dialog open={open} onClose={close} fullWidth maxWidth="lg" aria-labelledby="media-title"
-      slotProps={{ paper: { sx: { m: { xs: 1, sm: 4 }, width: { xs: 'calc(100% - 16px)',
-        sm: 'calc(100% - 64px)' } } } }}>
-      <DialogTitle id="media-title">Медиа товара {product.id}</DialogTitle>
-      <DialogContent sx={{ px: { xs: 1.5, sm: 3 } }}>
+      slotProps={{ paper: { sx: { m: { xs: 1, sm: 4 }, overflow: 'hidden',
+        maxHeight: { xs: 'calc(100dvh - 16px)', sm: 'calc(100dvh - 64px)' },
+        width: { xs: 'calc(100% - 16px)', sm: 'calc(100% - 64px)' } } } }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pr: 1 }}>
+        <DialogTitle id="media-title">Медиа товара {product.id}</DialogTitle>
+        <IconButton onClick={close} aria-label="Закрыть">
+          <SvgIcon>
+            <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" />
+          </SvgIcon>
+        </IconButton>
+      </Box>
+      <DialogContent sx={{ display: 'flex', flexDirection: 'column', minHeight: 0,
+        overflow: 'hidden', pt: 0, px: { xs: 1.5, sm: 3 } }}>
         <Typography variant="body2" sx={{ mb: 2 }}>{product.name}</Typography>
-        <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 3 }, alignItems: 'start',
-          gridTemplateColumns: { xs: 'minmax(0, 1fr) minmax(0, 1fr)',
-            sm: 'minmax(0, 1fr) minmax(180px, 24%)' } }}>
-          <Box component="section" aria-labelledby="gallery-photos">
-            <Typography id="gallery-photos" variant="h6" component="h3">Фото</Typography>
-            {product.photos.length ? (
-              <>
+        <div className={styles.columns}>
+          <section className={styles.column} aria-labelledby="gallery-photos">
+            <header>
+              <Typography id="gallery-photos" variant="h6" component="h3">Фото</Typography>
+              {product.photos.length > 0 && (
                 <FormControlLabel
                   control={<Checkbox checked={selected.size === product.photos.length}
                     indeterminate={selected.size > 0 && selected.size < product.photos.length}
                     onChange={toggleAll} />}
                   label={`Выбрано ${selected.size} из ${product.photos.length}`}
                 />
-                <Box sx={{ display: 'grid', gap: 1,
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 130px), 1fr))' }}>
+              )}
+            </header>
+            <div className={styles.cards}>
+              {product.photos.length ? (
+                <div className={styles.photoGrid}>
                   {product.photos.map(photo => (
                     <PhotoTile key={photo.index} photo={photo}
                       selected={selected.has(photo.index)} onToggle={toggle} />
                   ))}
-                </Box>
-              </>
-            ) : <Typography variant="body2">У товара нет фотографий</Typography>}
-          </Box>
+                </div>
+              ) : <Typography variant="body2">У товара нет фотографий</Typography>}
+            </div>
+            <div className={styles.actions}>
+              <Button variant="contained" onClick={download} disabled={!selected.size || !!busy}>
+                {busy === 'photos' ? `Фото ${progress}%` : 'Скачать фото ZIP'}
+              </Button>
+            </div>
+          </section>
           <Box component="section" aria-labelledby="gallery-video"
+            className={styles.column}
             sx={{ borderLeft: 1, borderColor: 'divider', pl: { xs: 1.5, sm: 3 } }}>
             <Typography id="gallery-video" variant="h6" component="h3" sx={{ mb: 1 }}>
               Видео
             </Typography>
-            {product.videoBaseUrl ? <VideoTile base={product.videoBaseUrl} />
-              : <Typography variant="body2">У товара нет видео</Typography>}
+            <div className={styles.cards}>
+              {product.videoBaseUrl ? <VideoTile base={product.videoBaseUrl} />
+                : <Typography variant="body2">У товара нет видео</Typography>}
+            </div>
+            <div className={styles.actions}>
+              <Button onClick={downloadVideo} disabled={!product.hasVideo || !!busy}>
+                {busy === 'video' ? `Видео ${progress}%` : product.hasVideo
+                  ? 'Скачать видео MP4' : 'Видео отсутствует'}
+              </Button>
+            </div>
           </Box>
-        </Box>
-        {busy && <LinearProgress variant="determinate" value={progress} sx={{ mt: 2 }} />}
+        </div>
+        {busy && (
+          <LinearProgress variant="determinate" value={progress} sx={{ mt: 2, flexShrink: 0 }} />
+        )}
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       </DialogContent>
-      <DialogActions sx={{ flexWrap: 'wrap' }}>
-        <Button onClick={close}>Закрыть</Button>
-        <Button onClick={downloadVideo} disabled={!product.hasVideo || !!busy}>
-          {busy === 'video' ? `Видео ${progress}%` : product.hasVideo
-            ? 'Скачать видео MP4' : 'Видео отсутствует'}
-        </Button>
-        <Button variant="contained" onClick={download} disabled={!selected.size || !!busy}>
-          {busy === 'photos' ? `Фото ${progress}%` : 'Скачать фото ZIP'}
-        </Button>
-      </DialogActions>
     </Dialog>
   )
 }
