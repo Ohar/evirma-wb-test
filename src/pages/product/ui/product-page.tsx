@@ -1,9 +1,14 @@
 import { Alert, Box, Button, CircularProgress, Container, Stack,
   TextField, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { fetchProduct, fetchRoutes } from '../../../entities/product'
-import { MediaDialog } from '../../../widgets/media-gallery'
+
+const MediaDialog = lazy(async () => {
+  const gallery = await import('../../../widgets/media-gallery')
+
+  return { default: gallery.MediaDialog }
+})
 
 export function ProductPage() {
   const [draft, setDraft] = useState('')
@@ -65,8 +70,10 @@ export function ProductPage() {
         {error.message}. Проверьте артикул и попробуйте ещё раз.
       </Alert>}
       {open && product.data && !error && (
-        <MediaDialog key={product.data.id} product={product.data} open={open}
-          onClose={() => setOpen(false)} />
+        <Suspense fallback={<CircularProgress aria-label="Открытие галереи" />}>
+          <MediaDialog key={product.data.id} product={product.data} open={open}
+            onClose={() => setOpen(false)} />
+        </Suspense>
       )}
     </Container>
   )

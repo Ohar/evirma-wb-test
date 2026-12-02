@@ -16,6 +16,7 @@ import type { Product } from '../../../entities/product'
 import { createPhotoZip, saveZip } from '../../../features/download-photos'
 import { createVideo, saveMp4 } from '../../../features/download-video'
 import { PhotoTile } from './photo-tile'
+import { VideoTile } from './video-tile'
 
 type Props = { product: Product, open: boolean, onClose: () => void }
 
@@ -99,29 +100,48 @@ export function MediaDialog({ product, open, onClose }: Props) {
   }
 
   return (
-    <Dialog open={open} onClose={close} fullWidth maxWidth="lg" aria-labelledby="photos-title">
-      <DialogTitle id="photos-title">Медиа товара {product.id}</DialogTitle>
-      <DialogContent>
-        <Typography variant="body2" sx={{ mb: 1 }}>{product.name}</Typography>
-        {product.photos.length ? (
-          <FormControlLabel
-            control={<Checkbox checked={selected.size === product.photos.length}
-              indeterminate={selected.size > 0 && selected.size < product.photos.length}
-              onChange={toggleAll} />}
-            label={`Выбрано ${selected.size} из ${product.photos.length}`}
-          />
-        ) : <Alert severity="info">У товара нет фотографий</Alert>}
-        <Box sx={{ display: 'grid', gap: 1, mt: 1,
-          gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))' }}>
-          {product.photos.map(photo => (
-            <PhotoTile key={photo.index} photo={photo}
-              selected={selected.has(photo.index)} onToggle={toggle} />
-          ))}
+    <Dialog open={open} onClose={close} fullWidth maxWidth="lg" aria-labelledby="media-title"
+      slotProps={{ paper: { sx: { m: { xs: 1, sm: 4 }, width: { xs: 'calc(100% - 16px)',
+        sm: 'calc(100% - 64px)' } } } }}>
+      <DialogTitle id="media-title">Медиа товара {product.id}</DialogTitle>
+      <DialogContent sx={{ px: { xs: 1.5, sm: 3 } }}>
+        <Typography variant="body2" sx={{ mb: 2 }}>{product.name}</Typography>
+        <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 3 }, alignItems: 'start',
+          gridTemplateColumns: { xs: 'minmax(0, 1fr) minmax(0, 1fr)',
+            sm: 'minmax(0, 1fr) minmax(180px, 24%)' } }}>
+          <Box component="section" aria-labelledby="gallery-photos">
+            <Typography id="gallery-photos" variant="h6" component="h3">Фото</Typography>
+            {product.photos.length ? (
+              <>
+                <FormControlLabel
+                  control={<Checkbox checked={selected.size === product.photos.length}
+                    indeterminate={selected.size > 0 && selected.size < product.photos.length}
+                    onChange={toggleAll} />}
+                  label={`Выбрано ${selected.size} из ${product.photos.length}`}
+                />
+                <Box sx={{ display: 'grid', gap: 1,
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 130px), 1fr))' }}>
+                  {product.photos.map(photo => (
+                    <PhotoTile key={photo.index} photo={photo}
+                      selected={selected.has(photo.index)} onToggle={toggle} />
+                  ))}
+                </Box>
+              </>
+            ) : <Typography variant="body2">У товара нет фотографий</Typography>}
+          </Box>
+          <Box component="section" aria-labelledby="gallery-video"
+            sx={{ borderLeft: 1, borderColor: 'divider', pl: { xs: 1.5, sm: 3 } }}>
+            <Typography id="gallery-video" variant="h6" component="h3" sx={{ mb: 1 }}>
+              Видео
+            </Typography>
+            {product.videoBaseUrl ? <VideoTile base={product.videoBaseUrl} />
+              : <Typography variant="body2">У товара нет видео</Typography>}
+          </Box>
         </Box>
         {busy && <LinearProgress variant="determinate" value={progress} sx={{ mt: 2 }} />}
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ flexWrap: 'wrap' }}>
         <Button onClick={close}>Закрыть</Button>
         <Button onClick={downloadVideo} disabled={!product.hasVideo || !!busy}>
           {busy === 'video' ? `Видео ${progress}%` : product.hasVideo
