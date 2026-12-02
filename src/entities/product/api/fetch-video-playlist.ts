@@ -31,8 +31,11 @@ function parsePlaylist(text: string, url: string): string[] {
 export async function fetchVideoPlaylist(
   base: string,
   signal: AbortSignal,
+  onCheckingQuality?: (quality: string) => void,
 ): Promise<VideoPlaylist> {
   for (const quality of videoQualities) {
+    onCheckingQuality?.(quality)
+
     const url = `${base}/hls/${quality}/index.m3u8`
     const response = await fetch(url, { signal })
 

@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Product } from '../../../entities/product'
 import { createPhotoZip, saveZip } from '../../../features/download-photos'
 import { createVideo, saveMp4 } from '../../../features/download-video'
+import { formatVideoProgress } from '../lib/format-video-progress'
 import styles from './media-dialog.module.css'
 import { PhotoTile } from './photo-tile'
 import { VideoTile } from './video-tile'
@@ -24,12 +25,24 @@ type Props = { product: Product, open: boolean, onClose: () => void }
 
 export function MediaDialog({ product, open, onClose }: Props) {
   const [selected, setSelected] = useState(() => new Set(product.photos.map(photo => photo.index)))
-  const [progress, setProgress] = useState(0)
+  const [progress, setProgress] = useState<number | null>(0)
   const [busy, setBusy] = useState<'photos' | 'video' | null>(null)
+  const [status, setStatus] = useState('')
+  const [elapsed, setElapsed] = useState(0)
   const [error, setError] = useState('')
   const controller = useRef<AbortController | null>(null)
 
   useEffect(() => () => controller.current?.abort(), [])
+
+  useEffect(() => {
+    if (busy !== 'video') return
+
+    const startedAt = Date.now()
+    const timer = window.setInterval(() => setElapsed(
+      Math.floor((Date.now() - startedAt) / 1000)), 1000)
+
+    return () => window.clearInterval(timer)
+  }, [busy])
 
   function close() {
     controller.current?.abort()
@@ -59,13 +72,20 @@ export function MediaDialog({ product, open, onClose }: Props) {
     setBusy('photos')
     setError('')
     setProgress(0)
+    setStatus('Загружаем фотографии')
 
     try {
       const photos = product.photos.filter(photo => selected.has(photo.index))
       const zip = await createPhotoZip(photos, abort.signal,
-        (done, total) => setProgress(Math.round(done / total * 100)))
+        (done, total) => {
+          setProgress(Math.round(done / total * 100))
+          setStatus(`Загружено ${done} из ${total} фото`)
+        })
 
-      if (!abort.signal.aborted) saveZip(zip, product.id)
+      if (!abort.signal.aborted) {
+        setStatus('Подготавливаем ZIP-архив')
+        saveZip(zip, product.id)
+      }
     } catch (cause) {
       if (!abort.signal.aborted) {
         setError(cause instanceof Error ? cause.message : 'Не удалось скачать фотографии')
@@ -84,11 +104,18 @@ export function MediaDialog({ product, open, onClose }: Props) {
     controller.current = abort
     setBusy('video')
     setError('')
-    setProgress(0)
+    setProgress(null)
+    setStatus('Ищем доступное качество видео')
+    setElapsed(0)
 
     try {
       const { blob, quality } = await createVideo(product.videoBaseUrl, abort.signal,
-        (done, total) => setProgress(Math.round(done / total * 100)))
+        event => {
+          const update = formatVideoProgress(event)
+
+          setProgress(update.percent)
+          setStatus(update.status)
+        })
 
       if (!abort.signal.aborted) saveMp4(blob, product.id, quality)
     } catch (cause) {
@@ -142,7 +169,7 @@ export function MediaDialog({ product, open, onClose }: Props) {
             </div>
             <div className={styles.actions}>
               <Button variant="contained" onClick={download} disabled={!selected.size || !!busy}>
-                {busy === 'photos' ? `Фото ${progress}%` : 'Скачать фото'}
+                {busy === 'photos' ? `Фото ${progress ?? 0}%` : 'Скачать фото'}
               </Button>
             </div>
           </section>
@@ -158,14 +185,21 @@ export function MediaDialog({ product, open, onClose }: Props) {
             </div>
             <div className={styles.actions}>
               <Button onClick={downloadVideo} disabled={!product.hasVideo || !!busy}>
-                {busy === 'video' ? `Видео ${progress}%` : product.hasVideo
+                {busy === 'video' ? 'Скачивается видео…' : product.hasVideo
                   ? 'Скачать видео' : 'Видео отсутствует'}
               </Button>
             </div>
           </Box>
         </div>
         {busy && (
-          <LinearProgress variant="determinate" value={progress} sx={{ mt: 2, flexShrink: 0 }} />
+          <>
+            <LinearProgress variant={progress === null ? 'indeterminate' : 'determinate'}
+              value={progress ?? undefined} sx={{ mt: 2, flexShrink: 0 }} />
+            <Typography component="output" variant="body2" aria-live="polite"
+              sx={{ mt: 1, flexShrink: 0 }}>
+              {status}{busy === 'video' ? ` · прошло ${elapsed} с` : ''}
+            </Typography>
+          </>
         )}
         {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
       </DialogContent>
