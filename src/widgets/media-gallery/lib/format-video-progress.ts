@@ -1,9 +1,5 @@
 import type { VideoProgress } from '../../../features/download-video'
-import { bytesPerMiB } from '../config/units'
-
-function formatSize(bytes: number): string {
-  return `${(bytes / bytesPerMiB).toFixed(1)} МиБ`
-}
+import { formatSize } from './format-size'
 
 export function formatVideoProgress(event: VideoProgress): {
   percent: number | null
