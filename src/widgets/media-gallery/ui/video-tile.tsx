@@ -1,20 +1,26 @@
 import { Box, Button, CircularProgress, SvgIcon, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { fetchVideoPreview } from '../../../entities/product'
 
-export function VideoTile({ base }: { base: string }) {
+export function VideoTile({ base, thumbnail }: { base: string, thumbnail?: string }) {
+  const [failedThumbnail, setFailedThumbnail] = useState<string>()
+  const cover = thumbnail !== failedThumbnail ? thumbnail : undefined
   const preview = useQuery({
     queryKey: ['wb-video-preview', base],
     queryFn: ({ signal }) => fetchVideoPreview(base, signal),
+    enabled: !cover,
     retry: false,
   })
+  const source = cover ?? preview.data
 
   return (
     <Box sx={{ position: 'relative', display: 'grid', placeItems: 'center', width: '100%',
       maxWidth: 220, aspectRatio: '3 / 4', bgcolor: 'action.hover', overflow: 'hidden',
       borderRadius: 1 }}>
-      {preview.data ? (
-        <Box component="img" src={preview.data} alt="Кадр из видео товара"
+      {source ? (
+        <Box component="img" src={source} alt="Превью видео товара"
+          onError={cover ? () => setFailedThumbnail(cover) : undefined}
           sx={{ width: '100%', height: '100%', objectFit: 'contain' }} />
       ) : preview.isFetching ? (
         <CircularProgress size={24} aria-label="Загрузка кадра видео" />
