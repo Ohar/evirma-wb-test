@@ -14,14 +14,15 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import type { Product } from '../../../entities/product'
 import { createPhotoZip, saveZip } from '../../../features/download-photos'
+import { createVideo, saveMp4 } from '../../../features/download-video'
 import { PhotoTile } from './photo-tile'
 
 type Props = { product: Product, open: boolean, onClose: () => void }
 
-export function PhotoDialog({ product, open, onClose }: Props) {
+export function MediaDialog({ product, open, onClose }: Props) {
   const [selected, setSelected] = useState(() => new Set(product.photos.map(photo => photo.index)))
   const [progress, setProgress] = useState(0)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'photos' | 'video' | null>(null)
   const [error, setError] = useState('')
   const controller = useRef<AbortController | null>(null)
 
@@ -52,7 +53,7 @@ export function PhotoDialog({ product, open, onClose }: Props) {
     const abort = new AbortController()
 
     controller.current = abort
-    setBusy(true)
+    setBusy('photos')
     setError('')
     setProgress(0)
 
@@ -68,13 +69,38 @@ export function PhotoDialog({ product, open, onClose }: Props) {
       }
     } finally {
       if (controller.current === abort) controller.current = null
-      setBusy(false)
+      setBusy(null)
+    }
+  }
+
+  async function downloadVideo() {
+    if (!product.videoBaseUrl) return
+
+    const abort = new AbortController()
+
+    controller.current = abort
+    setBusy('video')
+    setError('')
+    setProgress(0)
+
+    try {
+      const { blob, quality } = await createVideo(product.videoBaseUrl, abort.signal,
+        (done, total) => setProgress(Math.round(done / total * 100)))
+
+      if (!abort.signal.aborted) saveMp4(blob, product.id, quality)
+    } catch (cause) {
+      if (!abort.signal.aborted) {
+        setError(cause instanceof Error ? cause.message : 'Не удалось скачать видео')
+      }
+    } finally {
+      if (controller.current === abort) controller.current = null
+      setBusy(null)
     }
   }
 
   return (
     <Dialog open={open} onClose={close} fullWidth maxWidth="lg" aria-labelledby="photos-title">
-      <DialogTitle id="photos-title">Фото товара {product.id}</DialogTitle>
+      <DialogTitle id="photos-title">Медиа товара {product.id}</DialogTitle>
       <DialogContent>
         <Typography variant="body2" sx={{ mb: 1 }}>{product.name}</Typography>
         {product.photos.length ? (
@@ -97,8 +123,12 @@ export function PhotoDialog({ product, open, onClose }: Props) {
       </DialogContent>
       <DialogActions>
         <Button onClick={close}>Закрыть</Button>
-        <Button variant="contained" onClick={download} disabled={!selected.size || busy}>
-          {busy ? `Загрузка ${progress}%` : 'Скачать фото ZIP'}
+        <Button onClick={downloadVideo} disabled={!product.hasVideo || !!busy}>
+          {busy === 'video' ? `Видео ${progress}%` : product.hasVideo
+            ? 'Скачать видео MP4' : 'Видео отсутствует'}
+        </Button>
+        <Button variant="contained" onClick={download} disabled={!selected.size || !!busy}>
+          {busy === 'photos' ? `Фото ${progress}%` : 'Скачать фото ZIP'}
         </Button>
       </DialogActions>
     </Dialog>

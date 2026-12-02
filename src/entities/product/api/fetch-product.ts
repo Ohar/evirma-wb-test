@@ -1,6 +1,6 @@
-import type { HostRange, Product } from '../model/types'
+import type { CdnRoutes, Product } from '../model/types'
 import { cardPath } from './config'
-import { makePhotos, productBaseUrl } from './photo-urls'
+import { makePhotos, productBaseUrl, videoBaseUrl } from './photo-urls'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -8,10 +8,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export async function fetchProduct(
   id: number,
-  routes: HostRange[],
+  routes: CdnRoutes,
   signal: AbortSignal,
 ): Promise<Product> {
-  const base = productBaseUrl(id, routes)
+  const base = productBaseUrl(id, routes.photos)
   const response = await fetch(`${base}/${cardPath}`, { signal })
 
   if (response.status === 404) throw new Error('Карточка не найдена')
@@ -37,5 +37,6 @@ export async function fetchProduct(
     name: typeof payload.imt_name === 'string' ? payload.imt_name : `Товар ${id}`,
     photos: makePhotos(base, media.photo_count, best),
     hasVideo: media.has_video,
+    videoBaseUrl: media.has_video ? videoBaseUrl(id, routes.video) : undefined,
   }
 }

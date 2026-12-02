@@ -4,6 +4,11 @@ export type HostRange = {
   vol_range_to: number
 }
 
+export type CdnRoutes = {
+  photos: HostRange[]
+  video: HostRange[]
+}
+
 export type Photo = {
   index: number
   thumbnail: string
@@ -16,4 +21,5 @@ export type Product = {
   name: string
   photos: Photo[]
   hasVideo: boolean
+  videoBaseUrl?: string
 }

@@ -1,5 +1,5 @@
 import { hostPattern, upstreamsUrl } from './config'
-import type { HostRange } from '../model/types'
+import type { CdnRoutes, HostRange } from '../model/types'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -11,14 +11,8 @@ function isHostRange(value: unknown): value is HostRange {
     Number.isInteger(value.vol_range_to)
 }
 
-export async function fetchRoutes(): Promise<HostRange[]> {
-  const response = await fetch(upstreamsUrl)
-
-  if (!response.ok) throw new Error('Не удалось загрузить карту CDN Wildberries')
-
-  const payload: unknown = await response.json()
-  const origin = isRecord(payload) && payload.origin
-  const map = isRecord(origin) && origin.mediabasket_route_map
+function parseRangeMap(value: unknown): HostRange[] {
+  const map = value
   const entry = Array.isArray(map) && map.find(isRecord)
 
   if (!isRecord(entry) || entry.method !== 'range' || !Array.isArray(entry.hosts) ||
@@ -27,4 +21,20 @@ export async function fetchRoutes(): Promise<HostRange[]> {
   }
 
   return entry.hosts
+}
+
+export async function fetchRoutes(): Promise<CdnRoutes> {
+  const response = await fetch(upstreamsUrl)
+
+  if (!response.ok) throw new Error('Не удалось загрузить карту CDN Wildberries')
+
+  const payload: unknown = await response.json()
+  const origin = isRecord(payload) && payload.origin
+
+  if (!isRecord(origin)) throw new Error('Карта CDN имеет неизвестный формат')
+
+  return {
+    photos: parseRangeMap(origin.mediabasket_route_map),
+    video: parseRangeMap(origin.videonme_route_map),
+  }
 }

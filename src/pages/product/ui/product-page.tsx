@@ -3,7 +3,7 @@ import { Alert, Box, Button, CircularProgress, Container, Stack,
 import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { fetchProduct, fetchRoutes } from '../../../entities/product'
-import { PhotoDialog } from '../../../widgets/photo-gallery'
+import { MediaDialog } from '../../../widgets/media-gallery'
 
 export function ProductPage() {
   const [draft, setDraft] = useState('')
@@ -42,9 +42,9 @@ export function ProductPage() {
 
   return (
     <Container maxWidth="md" sx={{ py: 6 }}>
-      <Typography variant="h4" component="h1" gutterBottom>Фотографии Wildberries</Typography>
+      <Typography variant="h4" component="h1" gutterBottom>Медиа Wildberries</Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Введите артикул товара, выберите фотографии и скачайте их архивом.
+        Введите артикул, чтобы скачать фотографии архивом или видео в формате MP4.
       </Typography>
       <Box component="form" onSubmit={submit}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -65,7 +65,7 @@ export function ProductPage() {
         {error.message}. Проверьте артикул и попробуйте ещё раз.
       </Alert>}
       {open && product.data && !error && (
-        <PhotoDialog key={product.data.id} product={product.data} open={open}
+        <MediaDialog key={product.data.id} product={product.data} open={open}
           onClose={() => setOpen(false)} />
       )}
     </Container>
