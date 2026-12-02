@@ -1,6 +1,6 @@
 import type { CdnRoutes, Product } from '../model/types'
-import { cardPath } from './config'
-import { makePhotos, productBaseUrl, videoBaseUrl } from './photo-urls'
+import { cardPath } from './config.ts'
+import { makePhotos, productBaseUrl, videoBaseUrl } from './photo-urls.ts'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -23,7 +23,7 @@ export async function fetchProduct(
   if (!isRecord(payload) || payload.nm_id !== id || !isRecord(media) ||
     typeof media.photo_count !== 'number' || !Number.isInteger(media.photo_count) ||
     media.photo_count < 0 || media.photo_count > 1000 ||
-    typeof media.has_video !== 'boolean' ||
+    (media.has_video !== undefined && typeof media.has_video !== 'boolean') ||
     (media.best_qualities_photos !== undefined &&
       (!Array.isArray(media.best_qualities_photos) ||
         !media.best_qualities_photos.every(Number.isInteger)))) {
@@ -36,7 +36,7 @@ export async function fetchProduct(
     id,
     name: typeof payload.imt_name === 'string' ? payload.imt_name : `Товар ${id}`,
     photos: makePhotos(base, media.photo_count, best),
-    hasVideo: media.has_video,
-    videoBaseUrl: media.has_video ? videoBaseUrl(id, routes.video) : undefined,
+    hasVideo: media.has_video === true,
+    videoBaseUrl: media.has_video === true ? videoBaseUrl(id, routes.video) : undefined,
   }
 }
