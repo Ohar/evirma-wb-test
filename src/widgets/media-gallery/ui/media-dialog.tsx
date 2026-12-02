@@ -142,7 +142,7 @@ export function MediaDialog({ product, open, onClose }: Props) {
             </div>
             <div className={styles.actions}>
               <Button variant="contained" onClick={download} disabled={!selected.size || !!busy}>
-                {busy === 'photos' ? `Фото ${progress}%` : 'Скачать фото ZIP'}
+                {busy === 'photos' ? `Фото ${progress}%` : 'Скачать фото'}
               </Button>
             </div>
           </section>
@@ -159,7 +159,7 @@ export function MediaDialog({ product, open, onClose }: Props) {
             <div className={styles.actions}>
               <Button onClick={downloadVideo} disabled={!product.hasVideo || !!busy}>
                 {busy === 'video' ? `Видео ${progress}%` : product.hasVideo
-                  ? 'Скачать видео MP4' : 'Видео отсутствует'}
+                  ? 'Скачать видео' : 'Видео отсутствует'}
               </Button>
             </div>
           </Box>
