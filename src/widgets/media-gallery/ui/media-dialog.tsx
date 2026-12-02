@@ -134,7 +134,15 @@ export function MediaDialog({ product, open, onClose }: Props) {
         maxHeight: { xs: 'calc(100dvh - 16px)', sm: 'calc(100dvh - 64px)' },
         width: { xs: 'calc(100% - 16px)', sm: 'calc(100% - 64px)' } } } }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pr: 1 }}>
-        <DialogTitle id="media-title">Медиа товара {product.id}</DialogTitle>
+        <DialogTitle id="media-title">
+          Медиа <a
+              href={`https://www.wildberries.ru/catalog/${product.id}/detail.aspx`}
+              target="_blank"
+              rel="noopener noreferrer"
+          >
+            товара {product.id}
+          </a>
+        </DialogTitle>
         <IconButton onClick={close} aria-label="Закрыть">
           <SvgIcon>
             <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" />
