@@ -11,13 +11,13 @@ export function productBaseUrl(id: number, routes: HostRange[]): string {
   return `https://${route.host}/vol${vol}/part${part}/${id}`
 }
 
-export function videoBaseUrl(id: number, routes: HostRange[]): string {
+export function videoBaseUrl(id: number, routes: HostRange[]): string | undefined {
   const vol = id % 144
   const part = Math.floor(id / 10000)
   const route = routes.find(({ vol_range_from, vol_range_to }) =>
     vol >= vol_range_from && vol <= vol_range_to)
 
-  if (!route) throw new Error('Для видео нет адреса CDN')
+  if (!route) return undefined
 
   return `https://${route.host}/vol${vol}/part${part}/${id}`
 }

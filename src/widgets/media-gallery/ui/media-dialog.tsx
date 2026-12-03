@@ -190,10 +190,13 @@ export function MediaDialog({ product, open, onClose }: Props) {
             <div className={styles.cards}>
               {product.videoBaseUrl ? <VideoTile base={product.videoBaseUrl}
                   thumbnail={product.photos[0]?.thumbnail} />
-                : <Typography variant="body2">У товара нет видео</Typography>}
+                : <Typography variant="body2">
+                    {product.hasVideo ? 'Не удалось определить адрес видео на CDN.'
+                      : 'У товара нет видео'}
+                  </Typography>}
             </div>
             <div className={styles.actions}>
-              <Button onClick={downloadVideo} disabled={!product.hasVideo || !!busy}>
+              <Button onClick={downloadVideo} disabled={!product.videoBaseUrl || !!busy}>
                 {busy === 'video' ? 'Скачивается видео…' : product.hasVideo
                   ? 'Скачать видео' : 'Видео отсутствует'}
               </Button>

@@ -1,4 +1,4 @@
-import { hostPattern, upstreamsUrl } from './config'
+import { hostPattern, upstreamsUrl } from './config.ts'
 import type { CdnRoutes, HostRange } from '../model/types'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -17,7 +17,7 @@ function parseRangeMap(value: unknown): HostRange[] {
 
   if (!isRecord(entry) || entry.method !== 'range' || !Array.isArray(entry.hosts) ||
     !entry.hosts.length || !entry.hosts.every(isHostRange)) {
-    throw new Error('Карта CDN имеет неизвестный формат')
+    return []
   }
 
   return entry.hosts
@@ -33,8 +33,12 @@ export async function fetchRoutes(): Promise<CdnRoutes> {
 
   if (!isRecord(origin)) throw new Error('Карта CDN имеет неизвестный формат')
 
+  const photos = parseRangeMap(origin.mediabasket_route_map)
+
+  if (!photos.length) throw new Error('Карта CDN фотографий имеет неизвестный формат')
+
   return {
-    photos: parseRangeMap(origin.mediabasket_route_map),
+    photos,
     video: parseRangeMap(origin.videonme_route_map),
   }
 }
