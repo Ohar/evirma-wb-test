@@ -39,11 +39,9 @@ export async function createPhotoZip(
   }
 
   try {
-    await Promise.all(
-        Array.from({
-          length: Math.min(downloadConcurrency, photos.length),
-        }, worker)
-    )
+    const workers = Math.min(downloadConcurrency, photos.length)
+
+    await Promise.all(Array.from({ length: workers }, worker))
     if (controller.signal.aborted) {
       throw new Error('Загрузка отменена')
     }

@@ -1,10 +1,8 @@
 import type { VideoProgress } from '../../../features/download-video'
+import type { DownloadProgress } from '../model/download-state'
 import { formatSize } from './format-size'
 
-export function formatVideoProgress(event: VideoProgress): {
-  percent: number | null
-  status: string
-} {
+export function formatVideoProgress(event: VideoProgress): DownloadProgress {
   if (event.stage === 'checking') {
     return { percent: null, status: `Проверяем качество ${event.quality}` }
   }

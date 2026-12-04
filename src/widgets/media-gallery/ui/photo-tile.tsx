@@ -1,38 +1,38 @@
 import { Box, Checkbox } from '@mui/material'
 import { useState } from 'react'
 import type { Photo } from '../../../entities/product'
+import { galleryStyles } from './gallery-styles'
 
 type Props = {
   photo: Photo
   selected: boolean
+  disabled: boolean
   onToggle: (index: number) => void
 }
 
-export function PhotoTile({ photo, selected, onToggle }: Props) {
-  const [source, setSource] = useState(photo.thumbnail)
+export function PhotoTile({ photo, selected, disabled, onToggle }: Props) {
+  const [failedThumbnail, setFailedThumbnail] = useState<string>()
+  const useFallback = failedThumbnail === photo.thumbnail
 
   return (
     <Box
       component="label"
-      sx={{ display: 'block', position: 'relative', cursor: 'pointer',
-        border: 3, borderColor: selected ? 'primary.main' : 'transparent', borderRadius: 1 }}
+      sx={[galleryStyles.photoTile, selected && { borderColor: 'primary.main' }]}
     >
       <Checkbox
         checked={selected}
+        disabled={disabled}
         onChange={() => onToggle(photo.index)}
         slotProps={{ input: { 'aria-label': `Выбрать фото ${photo.index}` } }}
-        sx={{ position: 'absolute', zIndex: 1, top: 0, left: 0,
-          color: 'white', bgcolor: 'rgba(0,0,0,.35)', borderRadius: 1 }}
+        sx={galleryStyles.photoCheckbox}
       />
       <Box
         component="img"
-        src={source}
+        src={useFallback ? photo.fallbackThumbnail : photo.thumbnail}
         alt={`Фото товара ${photo.index}`}
         loading="lazy"
-        onError={() => {
-          if (source !== photo.fallbackThumbnail) setSource(photo.fallbackThumbnail)
-        }}
-        sx={{ width: '100%', aspectRatio: '3 / 4', objectFit: 'contain', display: 'block' }}
+        onError={useFallback ? undefined : () => setFailedThumbnail(photo.thumbnail)}
+        sx={galleryStyles.photoImage}
       />
     </Box>
   )
