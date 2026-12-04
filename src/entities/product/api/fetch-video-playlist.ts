@@ -1,4 +1,5 @@
-import { maxSegments, videoQualities } from './config'
+import { readByteStream } from '../../../shared/lib/network/index.ts'
+import { maxSegments, videoQualities } from './config.ts'
 
 export type VideoPlaylist = { quality: string, segments: string[] }
 
@@ -6,7 +7,7 @@ function parsePlaylist(text: string, url: string): string[] {
   const lines = text.trim().split(/\r?\n/)
 
   if (lines[0] !== '#EXTM3U' || !lines.includes('#EXT-X-ENDLIST') ||
-    lines.some(line => line.startsWith('#EXT-X-KEY') || line.startsWith('#EXT-X-MAP'))) {
+    lines.some(line => /^#EXT-X-(KEY|MAP|BYTERANGE)\b/.test(line))) {
     throw new Error('Формат видеоплейлиста не поддерживается')
   }
 
@@ -37,12 +38,15 @@ export async function fetchVideoPlaylist(
     onCheckingQuality?.(quality)
 
     const url = `${base}/hls/${quality}/index.m3u8`
-    const response = await fetch(url, { signal })
+    const decoder = new TextDecoder()
+    let text = ''
+    const response = await readByteStream(url, { signal }, reply => {
+      if (reply.status === 404) return false
+      if (!reply.ok) throw new Error(`Ошибка видеоплейлиста: HTTP ${reply.status}`)
+    }, bytes => { text += decoder.decode(bytes, { stream: true }) })
 
     if (response.status === 404) continue
-    if (!response.ok) throw new Error(`Ошибка видеоплейлиста: HTTP ${response.status}`)
-
-    return { quality, segments: parsePlaylist(await response.text(), url) }
+    return { quality, segments: parsePlaylist(text + decoder.decode(), url) }
   }
 
   throw new Error('Видео не найдено в доступных качествах')

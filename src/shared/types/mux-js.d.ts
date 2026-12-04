@@ -1,5 +1,5 @@
 declare module 'mux.js' {
-  type Segment = { initSegment: Uint8Array, data: Uint8Array }
+  type Segment = { initSegment: Uint8Array<ArrayBuffer>, data: Uint8Array<ArrayBuffer> }
 
   class Transmuxer {
     constructor(options?: { remux?: boolean })

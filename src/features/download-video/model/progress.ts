@@ -5,6 +5,7 @@ export type VideoProgress =
     quality: string
     index: number
     count: number
+    attempt: number
     loadedBytes: number
     totalBytes: number | null
   }

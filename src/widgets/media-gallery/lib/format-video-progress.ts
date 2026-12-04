@@ -18,7 +18,8 @@ export function formatVideoProgress(event: VideoProgress): {
   }
 
   const { index, count, loadedBytes, totalBytes } = event
-  const prefix = `Загружаем сегмент ${index} из ${count}`
+  const attempt = event.attempt > 1 ? ` · попытка ${event.attempt}` : ''
+  const prefix = `Загружаем сегмент ${index} из ${count}${attempt}`
 
   if (totalBytes === null) {
     const detail = loadedBytes ? `получено ${formatSize(loadedBytes)}` : 'ожидаем ответ CDN'

@@ -1,4 +1,4 @@
-import { captureVideoFrame, transmuxVideo } from '../../../shared/lib/mp4'
+import { captureVideoFrame, createMp4Writer } from '../../../shared/lib/mp4'
 import { previewBytes } from './config'
 import { fetchVideoPlaylist } from './fetch-video-playlist'
 
@@ -33,7 +33,9 @@ async function readSegmentPrefix(url: string, signal: AbortSignal): Promise<Uint
 export async function fetchVideoPreview(base: string, signal: AbortSignal): Promise<string> {
   const playlist = await fetchVideoPlaylist(base, signal)
   const bytes = await readSegmentPrefix(playlist.segments[0], signal)
-  const clip = await transmuxVideo([bytes], signal)
+  const writer = await createMp4Writer()
 
-  return captureVideoFrame(clip, signal)
+  signal.throwIfAborted()
+  writer.append(bytes)
+  return captureVideoFrame(writer.finish(), signal)
 }
