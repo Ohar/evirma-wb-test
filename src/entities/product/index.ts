@@ -1,5 +1,7 @@
+export { productQuery } from './api/product-query'
 export { fetchRoutes } from './api/fetch-routes'
 export { fetchProduct } from './api/fetch-product'
-export { fetchVideoPlaylist } from './api/fetch-video-playlist'
 export { fetchVideoPreview } from './api/fetch-video-preview'
+export { fetchVideoPlaylist } from './api/fetch-video-playlist'
+export { videoPreviewQuery } from './api/video-preview-query'
 export type { Product, Photo } from './model/types'

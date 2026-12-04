@@ -1,9 +1,6 @@
 import { hostPattern, upstreamsUrl } from './config.ts'
+import { isRecord } from '../../../shared/lib/validation/index.ts'
 import type { CdnRoutes, HostRange } from '../model/types'
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function isHostRange(value: unknown): value is HostRange {
   return isRecord(value) && typeof value.host === 'string' &&
@@ -12,8 +9,7 @@ function isHostRange(value: unknown): value is HostRange {
 }
 
 function parseRangeMap(value: unknown): HostRange[] {
-  const map = value
-  const entry = Array.isArray(map) && map.find(isRecord)
+  const entry = Array.isArray(value) && value.find(isRecord)
 
   if (!isRecord(entry) || entry.method !== 'range' || !Array.isArray(entry.hosts) ||
     !entry.hosts.length || !entry.hosts.every(isHostRange)) {
@@ -23,8 +19,8 @@ function parseRangeMap(value: unknown): HostRange[] {
   return entry.hosts
 }
 
-export async function fetchRoutes(): Promise<CdnRoutes> {
-  const response = await fetch(upstreamsUrl)
+export async function fetchRoutes(signal?: AbortSignal): Promise<CdnRoutes> {
+  const response = await fetch(upstreamsUrl, { signal })
 
   if (!response.ok) throw new Error('Не удалось загрузить карту CDN Wildberries')
 
