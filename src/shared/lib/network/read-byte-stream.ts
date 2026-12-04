@@ -4,7 +4,7 @@ export async function readByteStream(
   url: string,
   options: { signal: AbortSignal, headers?: Headers },
   onHeaders: (response: Response) => false | void,
-  onBytes: (bytes: Uint8Array) => void,
+  onBytes: (bytes: Uint8Array<ArrayBuffer>) => void,
 ): Promise<Response> {
   const idle = new AbortController()
 
